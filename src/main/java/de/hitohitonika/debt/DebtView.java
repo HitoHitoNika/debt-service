@@ -1,6 +1,5 @@
 package de.hitohitonika.debt;
 
-import de.hitohitonika.debt.db.PaymentInfo;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 import jakarta.inject.Inject;

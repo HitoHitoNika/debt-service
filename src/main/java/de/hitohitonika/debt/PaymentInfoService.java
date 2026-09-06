@@ -1,4 +1,4 @@
-package de.hitohitonika.debt.db;
+package de.hitohitonika.debt;
 
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;

@@ -1,8 +1,5 @@
 package de.hitohitonika.debt;
 
-import de.hitohitonika.debt.db.PaymentInfo;
-import de.hitohitonika.debt.db.PaymentInfoService;
-import io.smallrye.common.constraint.NotNull;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 
