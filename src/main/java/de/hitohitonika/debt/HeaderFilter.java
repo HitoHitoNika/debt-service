@@ -3,21 +3,25 @@ package de.hitohitonika.debt;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Optional;
+import java.util.UUID;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 public class HeaderFilter {
-    @ConfigProperty(name = "app.gate.header", defaultValue = "X-Gate-Token")
-    String headerName;
+    private final String headerName = "X-Gate-Token";
 
-    @ConfigProperty(name = "app.gate.secret")
-    String secret;
+    private final String secret;
+
+    HeaderFilter() {
+        this.secret = UUID.randomUUID().toString();
+        Log.info("Secret is: " + secret);
+    }
 
     @ServerRequestFilter(preMatching = true)
     public Optional<Response> check(ContainerRequestContext ctx) {
