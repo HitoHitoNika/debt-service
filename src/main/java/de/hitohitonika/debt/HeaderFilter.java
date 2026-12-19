@@ -25,7 +25,12 @@ public class HeaderFilter {
 
     @ServerRequestFilter(preMatching = true)
     public Optional<Response> check(ContainerRequestContext ctx) {
-        String path = "/" + ctx.getUriInfo().getPath();
+        String path = ctx.getUriInfo().getPath();
+
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+
         if (path.equals("/debts") || path.startsWith("/debts/")) {
             return Optional.empty();
         }
