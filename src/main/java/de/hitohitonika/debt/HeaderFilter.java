@@ -25,6 +25,11 @@ public class HeaderFilter {
 
     @ServerRequestFilter(preMatching = true)
     public Optional<Response> check(ContainerRequestContext ctx) {
+        String path = "/" + ctx.getUriInfo().getPath();
+        if (path.equals("/debts") || path.startsWith("/debts/")) {
+            return Optional.empty();
+        }
+
         String actual = ctx.getHeaderString(headerName);
         boolean ok = actual != null && MessageDigest.isEqual(
                 actual.getBytes(StandardCharsets.UTF_8),
