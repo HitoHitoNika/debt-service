@@ -8,17 +8,19 @@ import java.util.UUID;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 
 import io.quarkus.logging.Log;
-import jakarta.inject.Singleton;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response;
 
-@Singleton
+@ApplicationScoped
 public class HeaderFilter {
     private final String headerName = "X-Gate-Token";
 
-    private final String secret;
+    private String secret;
 
-    HeaderFilter() {
+    @PostConstruct
+    void init() {
         this.secret = UUID.randomUUID().toString();
         Log.info("Secret is: " + secret);
     }
