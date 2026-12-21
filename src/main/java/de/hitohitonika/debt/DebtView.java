@@ -1,13 +1,13 @@
 package de.hitohitonika.debt;
 
-import io.quarkus.qute.Template;
+import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import org.hibernate.jpa.HibernateHints;
 
 import java.util.List;
 
@@ -37,17 +37,30 @@ public class DebtView {
             "https://media1.tenor.com/m/v7KCJld0oo0AAAAC/choy-cat.gif"
     );
 
-    @Inject
-    Template debts;
+    /**
+     * Type-safe templates: Qute validates all expressions at build time and generates
+     * value resolvers for PaymentInfo, so no reflection is needed in the native image.
+     * basePath = "" keeps the template at templates/debts.html.
+     */
+    @CheckedTemplate(basePath = "")
+    static class Templates {
+        static native TemplateInstance debts(List<PaymentInfo> payments,
+                                             List<String> userNames,
+                                             String selectedName,
+                                             List<String> catLinks);
+    }
 
     @GET
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance getDebtsOverview(@QueryParam("name") String nameToFilter) {
-        List<PaymentInfo> allPayments = PaymentInfo.findAll().list();
+        // Read-only: Hibernate keeps no snapshots for dirty checking
+        List<PaymentInfo> allPayments = PaymentInfo.<PaymentInfo>find("order by name")
+                .withHint(HibernateHints.HINT_READ_ONLY, true)
+                .list();
 
+        // Names are unique (DB constraint), so no distinct() needed
         List<String> userNames = allPayments.stream()
                 .map(info -> info.name)
-                .distinct()
                 .toList();
 
         List<PaymentInfo> filteredPayments = allPayments;
@@ -58,10 +71,6 @@ public class DebtView {
                     .toList();
         }
 
-        return debts
-                .data("payments", filteredPayments)
-                .data("userNames", userNames)
-                .data("selectedName", nameToFilter)
-                .data("catLinks", CAT_MEDIA_LINKS);
+        return Templates.debts(filteredPayments, userNames, nameToFilter, CAT_MEDIA_LINKS);
     }
 }

@@ -12,6 +12,7 @@ public class PaymentInfo extends PanacheEntityBase {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
 
+    @Column(unique = true, nullable = false)
     public String name;
     public BigDecimal debt;
 

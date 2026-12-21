@@ -3,10 +3,11 @@ package de.hitohitonika.debt;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.persistence.PersistenceException;
+import org.hibernate.exception.ConstraintViolationException;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 @ApplicationScoped
 public class PaymentInfoService {
@@ -18,36 +19,51 @@ public class PaymentInfoService {
         PaymentInfo.update("debt = debt + ?1", costPerUser);
     }
 
+    /**
+     * Atomic in-database update: concurrent payments can no longer overwrite each other
+     * (previously read-modify-write via dirty checking).
+     */
     @Transactional
     public PaymentInfo payDebt(String name, BigDecimal amount) {
-        Optional<PaymentInfo> paymentInfo = PaymentInfo.find("name", name).firstResultOptional();
+        int updated = PaymentInfo.update("debt = debt - ?1 where name = ?2", amount, name);
 
-        if (paymentInfo.isPresent()) {
-            PaymentInfo info = paymentInfo.get();
-            info.debt = info.debt.subtract(amount);
-            info.persist();
-            return info;
+        if (updated == 0) {
+            return null;
         }
 
-        return null;
+        return PaymentInfo.find("name", name).firstResult();
     }
 
+    /**
+     * Relies on the unique constraint on payment_info.name instead of a separate count query.
+     */
     @Transactional
     public PaymentInfo addUser(String name){
-
-        if (PaymentInfo.count("name", name) > 0) {
-            throw new IllegalStateException("Username already exists!");
-        }
-
         PaymentInfo info = new PaymentInfo(name);
 
-        info.persist();
+        try {
+            info.persistAndFlush();
+        } catch (PersistenceException e) {
+            if (isConstraintViolation(e)) {
+                throw new IllegalStateException("Username already exists!", e);
+            }
+            throw e;
+        }
 
         return info;
     }
 
+    private static boolean isConstraintViolation(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<PaymentInfo> getAllPaymentInfos() {
-        return PaymentInfo.findAll().list();
+        return PaymentInfo.list("order by name");
     }
 
 }

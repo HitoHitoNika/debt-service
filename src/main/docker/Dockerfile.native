@@ -26,4 +26,9 @@ COPY --chown=1001:root --chmod=0755 target/*-runner /work/application
 EXPOSE 8080
 USER 1001
 
-ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]
+# glibc creates up to 8*CPU malloc arenas for native allocations; 2 is plenty here
+ENV MALLOC_ARENA_MAX=2
+
+# -Xmx caps the collected heap, -Xmn the young generation (Serial GC): smaller young gen = lower peak RSS,
+# at the cost of more frequent (cheap) minor GCs. Adjust if needed.
+ENTRYPOINT ["./application", "-Xmx32m", "-Xmn8m", "-Dquarkus.http.host=0.0.0.0"]
